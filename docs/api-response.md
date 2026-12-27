@@ -14,7 +14,7 @@ curl -i -X POST http://localhost:8080/api/health
 curl -i http://localhost:8080/api/unknown
 ```
 
-첫 번째 요청은 `200 OK`입니다. [HealthController](../src/main/java/com/pinkbird/server/health/presentation/HealthController.java)가 `HealthResponse`를 감싸서 반환합니다.
+첫 번째 요청은 `200 OK`입니다. [HealthController](../src/main/java/com/piyo/server/health/presentation/HealthController.java)가 `HealthResponse`를 감싸서 반환합니다.
 
 ```json
 {
@@ -35,7 +35,7 @@ curl -i http://localhost:8080/api/unknown
 }
 ```
 
-세 번째 요청은 `404`와 `COMMON_404_001`을 반환합니다. [HealthControllerTest](../src/test/java/com/pinkbird/server/health/presentation/HealthControllerTest.java)에서 세 경우를 확인할 수 있습니다.
+세 번째 요청은 `404`와 `COMMON_404_001`을 반환합니다. [HealthControllerTest](../src/test/java/com/piyo/server/health/presentation/HealthControllerTest.java)에서 세 경우를 확인할 수 있습니다.
 
 ### 클라이언트와 지킬 약속
 
@@ -47,11 +47,11 @@ curl -i http://localhost:8080/api/unknown
 | `result` | 성공 데이터가 `null`이면 키를 생략합니다. 빈 목록은 `[]`로 남습니다. 실패 응답에는 없습니다. |
 | `errorDetail` | 실패의 상세 설명을 담는 문자열 배열입니다. `null`이거나 비어 있으면 키를 생략합니다. |
 
-필드 이름과 생략 조건은 [ApiResponse](../src/main/java/com/pinkbird/server/global/apiPayload/ApiResponse.java)에 정의되어 있습니다. 예를 들어 목록 조회 결과가 0건이면 빈 목록을 반환해 클라이언트가 배열을 그대로 순회하도록 합니다.
+필드 이름과 생략 조건은 [ApiResponse](../src/main/java/com/piyo/server/global/apiPayload/ApiResponse.java)에 정의되어 있습니다. 예를 들어 목록 조회 결과가 0건이면 빈 목록을 반환해 클라이언트가 배열을 그대로 순회하도록 합니다.
 
 ## 2. 성공 응답 작성하기
 
-[GeneralSuccessCode](../src/main/java/com/pinkbird/server/global/apiPayload/code/GeneralSuccessCode.java)에서 조회·일반 성공은 `OK`, 리소스 생성은 `CREATED`를 사용합니다.
+[GeneralSuccessCode](../src/main/java/com/piyo/server/global/apiPayload/code/GeneralSuccessCode.java)에서 조회·일반 성공은 `OK`, 리소스 생성은 `CREATED`를 사용합니다.
 
 [알림 예약 예시](architecture.md)의 컨트롤러에서 서비스가 돌려준 ID를 응답 DTO로 바꿉니다. 아래는 메서드 본문 예시입니다. `ReminderResponse`는 `Long reminderId`를 갖는 record이고, `request`는 검증을 마친 요청 DTO입니다.
 
@@ -88,7 +88,7 @@ DTO에 Jakarta Validation 제약을 선언하고 컨트롤러에서 `@Valid @Req
 }
 ```
 
-[GeneralExceptionAdvice](../src/main/java/com/pinkbird/server/global/apiPayload/handler/GeneralExceptionAdvice.java)가 필드 오류를 모아 응답합니다. 오류의 배열 순서에 의존하지 마세요.
+[GeneralExceptionAdvice](../src/main/java/com/piyo/server/global/apiPayload/handler/GeneralExceptionAdvice.java)가 필드 오류를 모아 응답합니다. 오류의 배열 순서에 의존하지 마세요.
 
 | 상황 | HTTP | `code` |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ DTO에 Jakarta Validation 제약을 선언하고 컨트롤러에서 `@Valid @Req
 
 ### 기존 오류 코드로 설명할 수 있는 경우
 
-HTTP 오류로 변환하는 지점에서 [GeneralErrorCode](../src/main/java/com/pinkbird/server/global/apiPayload/code/GeneralErrorCode.java)와 [GeneralException](../src/main/java/com/pinkbird/server/global/apiPayload/exception/GeneralException.java)을 사용합니다.
+HTTP 오류로 변환하는 지점에서 [GeneralErrorCode](../src/main/java/com/piyo/server/global/apiPayload/code/GeneralErrorCode.java)와 [GeneralException](../src/main/java/com/piyo/server/global/apiPayload/exception/GeneralException.java)을 사용합니다.
 
 ```java
 throw new GeneralException(GeneralErrorCode.NOT_FOUND, "해당 공연 회차를 찾을 수 없습니다.");
@@ -117,7 +117,7 @@ throw new GeneralException(GeneralErrorCode.NOT_FOUND, "해당 공연 회차를 
 
 **아래는 추가할 코드의 예시**입니다. 현재 등록된 API나 코드가 아닙니다. 클라이언트가 알림 시각 오류를 따로 처리해야 한다고 가정합니다.
 
-1. 기존 코드와 중복되지 않는지 확인하고 `reminder/presentation`에 [BaseErrorCode](../src/main/java/com/pinkbird/server/global/apiPayload/code/BaseErrorCode.java)를 구현하는 enum을 정의합니다. Lombok의 `@Getter`가 [BaseCode](../src/main/java/com/pinkbird/server/global/apiPayload/code/BaseCode.java)의 세 메서드를 제공합니다.
+1. 기존 코드와 중복되지 않는지 확인하고 `reminder/presentation`에 [BaseErrorCode](../src/main/java/com/piyo/server/global/apiPayload/code/BaseErrorCode.java)를 구현하는 enum을 정의합니다. Lombok의 `@Getter`가 [BaseCode](../src/main/java/com/piyo/server/global/apiPayload/code/BaseCode.java)의 세 메서드를 제공합니다.
 
 ```java
 /** 알림 예약 API에서 구분해야 하는 오류다. */
@@ -148,17 +148,17 @@ public ResponseEntity<ApiResponse<?>> handleInvalidReminderTime(InvalidReminderT
 }
 ```
 
-3. 같은 실패를 두 번 변환하지 않도록 한 경로만 선택합니다. 이 예시의 `ShowtimeNotFoundException`은 위 메서드에서 직접 변환하므로 별도로 `GeneralException`으로 감싸지 않습니다. 성공도 전용 코드가 필요하다면 [BaseSuccessCode](../src/main/java/com/pinkbird/server/global/apiPayload/code/BaseSuccessCode.java)를 구현합니다.
+3. 같은 실패를 두 번 변환하지 않도록 한 경로만 선택합니다. 이 예시의 `ShowtimeNotFoundException`은 위 메서드에서 직접 변환하므로 별도로 `GeneralException`으로 감싸지 않습니다. 성공도 전용 코드가 필요하다면 [BaseSuccessCode](../src/main/java/com/piyo/server/global/apiPayload/code/BaseSuccessCode.java)를 구현합니다.
 
 ## 4. 테스트와 문서 마무리
 
-- **MockMvc**로 HTTP 상태, `isSuccess`, `code`, `result` 또는 `errorDetail`의 존재 여부를 검증합니다. 공통 팩토리만 확인할 때는 [ApiResponseTest](../src/test/java/com/pinkbird/server/global/apiPayload/ApiResponseTest.java)를 참고하세요.
+- **MockMvc**로 HTTP 상태, `isSuccess`, `code`, `result` 또는 `errorDetail`의 존재 여부를 검증합니다. 공통 팩토리만 확인할 때는 [ApiResponseTest](../src/test/java/com/piyo/server/global/apiPayload/ApiResponseTest.java)를 참고하세요.
 - **알림 예약 예시**라면 성공 `201`, 필수 값 누락 `400`, 유효하지 않은 시각 `400`, 없는 회차 `404`를 검증합니다. 두 `400`의 업무 코드가 달라야 합니다. 예기치 않은 실패에서는 내부 정보가 노출되지 않는지도 확인합니다.
-- **Swagger**는 컨트롤러가 구현하는 [API 인터페이스](../src/main/java/com/pinkbird/server/health/presentation/swagger/HealthApi.java)에 명세하고 `/swagger-ui.html`과 `/v3/api-docs`에서 확인합니다.
+- **Swagger**는 컨트롤러가 구현하는 [API 인터페이스](../src/main/java/com/piyo/server/health/presentation/swagger/HealthApi.java)에 명세하고 `/swagger-ui.html`과 `/v3/api-docs`에서 확인합니다.
 - **REST Docs**는 테스트의 `.andDo(document("health"))`처럼 고유한 이름으로 스니펫을 생성합니다. [index.adoc](../src/docs/asciidoc/index.adoc)에 해당 이름으로 요청·응답을 연결합니다. `./gradlew build` 후 실행한 JAR의 `/docs/index.html`에서 확인합니다.
 
 ### 처리 범위 주의
 
-서블릿의 `/error` 요청은 [ApiErrorController](../src/main/java/com/pinkbird/server/global/apiPayload/handler/ApiErrorController.java)가 HTTP 상태에 맞는 첫 공통 오류를 선택합니다. 대응하는 상태가 없으면 500으로 처리합니다. 세부 업무 오류는 위의 명시적 예외 처리로 구분하세요.
+서블릿의 `/error` 요청은 [ApiErrorController](../src/main/java/com/piyo/server/global/apiPayload/handler/ApiErrorController.java)가 HTTP 상태에 맞는 첫 공통 오류를 선택합니다. 대응하는 상태가 없으면 500으로 처리합니다. 세부 업무 오류는 위의 명시적 예외 처리로 구분하세요.
 
 `AUTH_401_001`과 `AUTH_403_001` 코드는 정의되어 있습니다. 인증·인가 필터를 도입할 때는 MVC 밖에서 발생한 오류도 같은 JSON으로 내려가도록 별도 처리기와 통합 테스트를 추가해야 합니다.

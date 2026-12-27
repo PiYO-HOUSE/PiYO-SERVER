@@ -4,9 +4,9 @@
 
 **어떤 상태가 허용되는지**는 도메인이 판단하고, **무엇을 조회하고 언제 저장할지**는 애플리케이션 서비스가 결정합니다. HTTP와 DB에 관한 세부 사항은 각각 웹 계층과 인프라 계층에 둡니다.
 
-Pinkbird는 기능을 업무 영역별로 묶고, 각 영역 안에서 책임을 계층으로 나눕니다. 도메인 주도 설계(DDD)는 팀에서 쓰는 업무 용어와 규칙을 코드에 반영하는 설계 방법입니다. 여기서는 그 규칙을 찾기 쉽고 웹 서버 없이 테스트할 수 있도록 계층형 구조를 사용합니다.
+PiYO는 기능을 업무 영역별로 묶고, 각 영역 안에서 책임을 계층으로 나눕니다. 도메인 주도 설계(DDD)는 팀에서 쓰는 업무 용어와 규칙을 코드에 반영하는 설계 방법입니다. 여기서는 그 규칙을 찾기 쉽고 웹 서버 없이 테스트할 수 있도록 계층형 구조를 사용합니다.
 
-> 현재 실행 가능한 예제는 [헬스 체크](../src/main/java/com/pinkbird/server/health/presentation)입니다. 고정된 상태만 반환하므로 서비스와 저장소가 필요 없습니다. 아래 **공연 시작 전 알림 예약**은 설계 연습용입니다. 실제 API, 알림 정책, 상세 패키지명은 구현 전에 팀과 정하세요.
+> 현재 실행 가능한 예제는 [헬스 체크](../src/main/java/com/piyo/server/health/presentation)입니다. 고정된 상태만 반환하므로 서비스와 저장소가 필요 없습니다. 아래 **공연 시작 전 알림 예약**은 설계 연습용입니다. 실제 API, 알림 정책, 상세 패키지명은 구현 전에 팀과 정하세요.
 
 ## 1. 사용자 행동에서 규칙 찾기
 
@@ -24,7 +24,7 @@ Pinkbird는 기능을 업무 영역별로 묶고, 각 영역 안에서 책임을
 
 ## 2. 파일 위치 정하기
 
-먼저 `src/main/java/com/pinkbird/server` 아래에 기능을 소유하는 도메인을 선택합니다. 아래 트리는 예시이며, 실제 필요한 파일부터 추가하세요.
+먼저 `src/main/java/com/piyo/server` 아래에 기능을 소유하는 도메인을 선택합니다. 아래 트리는 예시이며, 실제 필요한 파일부터 추가하세요.
 
 ```text
 reminder/
@@ -45,12 +45,12 @@ reminder/
     └── ShowtimeReaderAdapter.java
 ```
 
-- **presentation**은 HTTP 입력을 서비스의 인자로 바꾸고 결과를 응답 DTO에 담습니다. Swagger 명세는 [HealthApi](../src/main/java/com/pinkbird/server/health/presentation/swagger/HealthApi.java)처럼 인터페이스에 두고 [컨트롤러](../src/main/java/com/pinkbird/server/health/presentation/HealthController.java)가 구현합니다.
+- **presentation**은 HTTP 입력을 서비스의 인자로 바꾸고 결과를 응답 DTO에 담습니다. Swagger 명세는 [HealthApi](../src/main/java/com/piyo/server/health/presentation/swagger/HealthApi.java)처럼 인터페이스에 두고 [컨트롤러](../src/main/java/com/piyo/server/health/presentation/HealthController.java)가 구현합니다.
 - **application**은 사용자 작업 하나를 조율합니다. 트랜잭션을 열고 회차를 조회한 후 도메인에 판단을 맡깁니다. 다른 영역에서 시작 시각만 필요하므로 `ShowtimeReader`라는 작은 조회 인터페이스를 둡니다.
 - **domain**은 상태와 규칙을 함께 관리합니다. 한 번에 일관성을 지켜야 하는 객체 묶음을 **애그리거트**라고 합니다. 외부에서 이 묶음을 변경하는 진입점이 **루트**입니다. 이 예시에서는 알림 하나가 루트이며 회원과 회차는 ID로 참조합니다.
 - **infrastructure**는 저장소와 외부 연동 인터페이스를 구현합니다. 서비스는 `ReminderRepository`를 사용하고, Spring이 실제 구현체를 주입합니다. 그래서 서비스 테스트에서는 DB 대신 가짜 저장소를 넣을 수 있습니다.
 
-여러 도메인이 공유하는 응답·예외·환경 설정은 [global](../src/main/java/com/pinkbird/server/global)에 둡니다. 공연 알림에만 해당하는 시간 규칙은 `reminder`에 둡니다.
+여러 도메인이 공유하는 응답·예외·환경 설정은 [global](../src/main/java/com/piyo/server/global)에 둡니다. 공연 알림에만 해당하는 시간 규칙은 `reminder`에 둡니다.
 
 ## 3. 도메인 규칙부터 작성하기
 

@@ -1,4 +1,4 @@
-# Pinkbird 서버에 기여하기
+# PiYO 서버에 기여하기
 
 처음이라면 **테스트 실행 → 헬스 체크 확인 → 이슈 작성 → 작업 브랜치 생성** 순서로 시작하세요. 기능을 설계할 때는 [DDD 가이드](docs/architecture.md), 컨트롤러와 오류 코드를 작성할 때는 [응답 가이드](docs/api-response.md)를 참고하세요.
 
@@ -7,8 +7,8 @@
 JDK 21을 사용합니다. 프로젝트에 포함된 Gradle Wrapper가 Gradle을 준비합니다. 아래 명령은 모두 저장소 루트에서 실행하세요.
 
 ```sh
-git clone https://github.com/TEAM-PINKBIRD/pinkbird-server.git
-cd pinkbird-server
+git clone https://github.com/PiYO-HOUSE/PiYO-SERVER.git
+cd PiYO-SERVER
 java -version
 ```
 
@@ -19,14 +19,14 @@ java -version
 | 헬스 체크 | `curl -i http://localhost:8080/api/health` | `curl.exe -i http://localhost:8080/api/health` |
 
 - **테스트**는 [test 프로필](src/test/resources/application-test.yml)의 H2를 사용합니다. 처음에는 MySQL 없이 테스트부터 실행해도 됩니다. 새 Spring 통합 테스트에서도 `@ActiveProfiles("test")`를 지정하세요.
-- **로컬 서버**는 MySQL에 `pinkbird` 데이터베이스를 만들고 실행 환경에 `DB_USERNAME`, `DB_PASSWORD`를 설정한 뒤 시작합니다. [local 프로필](src/main/resources/application-local.yml)의 기본 URL은 `jdbc:mysql://localhost:3306/pinkbird`입니다. 다른 주소라면 `DB_URL`도 지정하세요. 실제 값은 개인 실행 설정에만 둡니다.
+- **로컬 서버**는 MySQL에 `piyo` 데이터베이스를 만들고 실행 환경에 `DB_USERNAME`, `DB_PASSWORD`를 설정한 뒤 시작합니다. [local 프로필](src/main/resources/application-local.yml)의 기본 URL은 `jdbc:mysql://localhost:3306/piyo`입니다. 기존 로컬 DB를 계속 사용하려면 `DB_URL`에 해당 DB의 JDBC URL을 지정하세요. 실제 값은 개인 실행 설정에만 둡니다.
 - 서버를 켠 채 다른 터미널에서 헬스 체크를 실행합니다. `200`과 `result.status` 값 `UP`을 확인하세요. 이 API는 HTTP 요청 처리 여부를 확인합니다. DB 쿼리 성공 여부는 별도 테스트가 필요합니다.
 
 **실행이 막힌다면** IDE의 Gradle JVM과 터미널의 `JAVA_HOME`이 JDK 21을 가리키는지 확인하세요. 테스트는 통과하는데 로컬에서 테이블을 찾지 못하면 접속 스키마와 테이블 생성 여부를 확인하세요. [기본 설정](src/main/resources/application.yml)은 `ddl-auto: none`입니다. 공유 DB의 스키마를 자동 생성하도록 바꾸지 마세요.
 
 ## 2. 하나의 이슈에서 작업 시작하기
 
-[이슈 작성 화면](https://github.com/TEAM-PINKBIRD/pinkbird-server/issues/new/choose)에서 목적, 작업 목록, 완료 조건을 적고 타입에 맞는 라벨을 고릅니다. 기능·버그 외 작업은 빈 이슈에 같은 내용을 적습니다.
+[이슈 작성 화면](https://github.com/PiYO-HOUSE/PiYO-SERVER/issues/new/choose)에서 목적, 작업 목록, 완료 조건을 적고 타입에 맞는 라벨을 고릅니다. 기능·버그 외 작업은 빈 이슈에 같은 내용을 적습니다.
 
 | 타입 | 사용 기준 | 예시 |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ git switch -c 'feat/#15'
 
 - 작성자가 팀원 1~2명을 리뷰어로 지정합니다. AI를 활용했다면 생성한 코드가 어떻게 동작하고 어떤 조건에서 실패하는지 직접 설명할 수 있어야 합니다.
 - 리뷰 의견에 수정 내용이나 유지한 이유를 답합니다. 추가 커밋으로 기존 승인이 자동 취소되지는 않지만 동작이 달라졌다면 변경 지점을 알려 주세요.
-- `dev`와 `main`은 [보호 규칙](https://github.com/TEAM-PINKBIRD/pinkbird-server/rules/30233958)에 따라 **팀원 1명 이상 승인과 `build-and-test` 통과**를 확인한 뒤 병합합니다. CodeRabbit의 의견은 보조 자료입니다.
+- `dev`와 `main`은 [보호 규칙](https://github.com/PiYO-HOUSE/PiYO-SERVER/rules/30233958)에 따라 **팀원 1명 이상 승인과 `build-and-test` 통과**를 확인한 뒤 병합합니다. CodeRabbit의 의견은 보조 자료입니다.
 - 병합 후 원격 작업 브랜치는 자동 삭제됩니다. 다음 작업 전에 로컬 `dev`를 다시 동기화합니다.
 
 ### CodeRabbit 리뷰를 수동으로 요청하려면
