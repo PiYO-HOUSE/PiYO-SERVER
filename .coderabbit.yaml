@@ -36,7 +36,7 @@ reviews:
         JSON 성공 응답의 HTTP 상태와 ApiResponse.onSuccess가 같은 코드 객체를 사용하는지,
         204 응답에 본문이 없고 빈 목록 조회에서는 result가 빈 배열로 유지되는지,
         새 비즈니스 예외가 의도한 상태와 코드로 매핑되는지 확인하세요.
-    - path: "src/main/java/com/pinkbird/server/global/apiPayload/**/*.java"
+    - path: "src/main/java/com/piyo/server/global/apiPayload/**/*.java"
       instructions: >-
         isSuccess, code, message와 선택 필드 result, errorDetail의 직렬화 계약을 확인하세요.
         응답에 원본 예외가 노출되거나 로그에 토큰이나 개인정보가 남는 경우,

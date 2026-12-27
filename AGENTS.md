@@ -1,4 +1,4 @@
-# Pinkbird 서버 AI 개발 지침
+# PiYO 서버 AI 개발 지침
 
 이 저장소에서 코드를 작성하거나 검토할 때 적용한다. 팀원이 변경 이유와 실패 조건을 직접 설명할 수 있도록 한국어로 간결하게 보고한다. 코드 식별자와 명령은 원문을 유지한다.
 
@@ -10,11 +10,11 @@
 
 ## DDD 기반 설계와 코드 작성
 
-Pinkbird는 도메인 주도 설계(DDD)를 기반으로 업무 영역별로 패키지를 나누고, 각 영역 안에서 계층별 책임을 구분한다. 팀이 사용하는 업무 용어를 코드에 반영한다.
+PiYO는 도메인 주도 설계(DDD)를 기반으로 업무 영역별로 패키지를 나누고, 각 영역 안에서 계층별 책임을 구분한다. 팀이 사용하는 업무 용어를 코드에 반영한다.
 
 - Java 21, Spring Boot, Gradle Wrapper를 사용한다. 버전과 의존성은 `build.gradle`을 따른다. 새 패키지는 소문자를 사용하고 기존 `global.apiPayload`의 대소문자를 유지한다.
-- 기능은 `com.pinkbird.server.<도메인>` 아래에 둔다. 동작에 필요한 계층만 작성한다. 모든 새 클래스와 메서드에 역할과 필요한 제약을 설명하는 짧은 주석을 남긴다.
-- `presentation`에서 요청 검증, 사용자 입력 변환, 응답 DTO 생성을 담당한다. Swagger 어노테이션은 `presentation/swagger/*Api` 인터페이스에 모으고 컨트롤러가 구현한다. [HealthController](src/main/java/com/pinkbird/server/health/presentation/HealthController.java)를 참고한다.
+- 기능은 `com.piyo.server.<도메인>` 아래에 둔다. 동작에 필요한 계층만 작성한다. 모든 새 클래스와 메서드에 역할과 필요한 제약을 설명하는 짧은 주석을 남긴다.
+- `presentation`에서 요청 검증, 사용자 입력 변환, 응답 DTO 생성을 담당한다. Swagger 어노테이션은 `presentation/swagger/*Api` 인터페이스에 모으고 컨트롤러가 구현한다. [HealthController](src/main/java/com/piyo/server/health/presentation/HealthController.java)를 참고한다.
 - `application`은 유스케이스와 트랜잭션을 조율한다. 조회 시 `open-in-view: false`를 고려해 필요한 데이터를 트랜잭션 안에서 읽는다. 변경 작업에는 롤백과 중복 요청의 영향을 확인한다.
 - `domain`은 애그리거트의 상태 변경과 규칙을 관리한다. 저장소 인터페이스는 도메인에 두고 DB·외부 API 구현은 `infrastructure`에 둔다. 도메인 규칙을 HTTP, 컨트롤러 DTO, 외부 SDK에 결합하지 않는다.
 - 한 애그리거트 안의 상태 변경은 루트를 통해 수행한다. 서로 다른 애그리거트는 ID 참조를 우선한다. 예를 들어 알림 예약은 회원과 공연 회차의 ID를 보관하고, 회차 시작 시각이 필요하면 애플리케이션 서비스가 조회한다.
@@ -23,10 +23,10 @@ Pinkbird는 도메인 주도 설계(DDD)를 기반으로 업무 영역별로 패
 
 ## 응답과 예외
 
-- JSON 응답은 [ApiResponse](src/main/java/com/pinkbird/server/global/apiPayload/ApiResponse.java)의 팩토리로 만든다. HTTP 상태와 본문의 업무 코드는 같은 코드 객체에서 결정한다. 성공 예시는 `ResponseEntity.status(code.getHttpStatus()).body(ApiResponse.onSuccess(code, dto))`이다. 엔티티를 직접 노출하지 않는다.
+- JSON 응답은 [ApiResponse](src/main/java/com/piyo/server/global/apiPayload/ApiResponse.java)의 팩토리로 만든다. HTTP 상태와 본문의 업무 코드는 같은 코드 객체에서 결정한다. 성공 예시는 `ResponseEntity.status(code.getHttpStatus()).body(ApiResponse.onSuccess(code, dto))`이다. 엔티티를 직접 노출하지 않는다.
 - `200 OK`로 성공 메시지만 반환하면 `onSuccess(code)`를 사용해 `result`를 생략한다. 목록 조회 결과가 0건이면 `result: []`를 유지한다. 계약이 `204 No Content`이면 `ResponseEntity.noContent().build()`로 본문 전체를 생략한다.
 - JSON의 `isSuccess`, `code`, `message`를 유지한다. 실패 응답에서는 `result`를 생략하고, `errorDetail`은 상세 설명이 있는 경우에만 문자열 배열로 보낸다.
-- 도메인 규칙 위반은 HTTP에 의존하지 않는 예외로 표현한다. [GeneralExceptionAdvice](src/main/java/com/pinkbird/server/global/apiPayload/handler/GeneralExceptionAdvice.java) 등 웹 경계에서 기존 공통 오류 코드로 매핑할 수 있는지 먼저 확인한다. 웹 계층에서 오류 코드가 정해져 있으면 `GeneralException`을 사용할 수 있다. 새 예외가 의도치 않게 500으로 처리되지 않도록 매핑과 테스트를 함께 추가한다.
+- 도메인 규칙 위반은 HTTP에 의존하지 않는 예외로 표현한다. [GeneralExceptionAdvice](src/main/java/com/piyo/server/global/apiPayload/handler/GeneralExceptionAdvice.java) 등 웹 경계에서 기존 공통 오류 코드로 매핑할 수 있는지 먼저 확인한다. 웹 계층에서 오류 코드가 정해져 있으면 `GeneralException`을 사용할 수 있다. 새 예외가 의도치 않게 500으로 처리되지 않도록 매핑과 테스트를 함께 추가한다.
 - `GeneralException`의 상세 메시지는 클라이언트에 전달된다. 응답에 원본 예외 메시지, 스택 트레이스, SQL을 노출하지 않는다. 서버 로그에는 장애 분석에 필요한 예외 정보를 남길 수 있다. 예외 메시지와 원인 예외에 포함된 민감한 값도 기록 전에 제거하거나 마스킹한다.
 - 실제 비밀번호, 인증 토큰, 개인정보와 민감한 요청 값을 로그·테스트 데이터·PR에 남기지 않는다. 응답에는 권한과 API 계약에 따라 허용된 정보만 포함한다. 환경변수는 이름만 문서화한다.
 - API 변경 시 Swagger와 관련 REST Docs 테스트 및 `src/docs/asciidoc/index.adoc`도 확인한다.
