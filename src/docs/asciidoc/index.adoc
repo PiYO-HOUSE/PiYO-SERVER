@@ -1,4 +1,4 @@
-= Pinkbird API
+= PiYO API
 :toc: left
 :sectanchors:
 
