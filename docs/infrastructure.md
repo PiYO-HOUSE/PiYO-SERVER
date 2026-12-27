@@ -194,7 +194,7 @@ GitHub 저장소에는 Settings → Secrets and variables → Actions에 다음 
 | CI (`ci.yml`) | `dev`, `main` 대상 PR과 push        | 브랜치 흐름, 코드 포맷, 빌드, 테스트 확인 |
 | CD (`cd.yml`) | `dev` push 또는 `dev`에서 수동 실행 | 빌드와 테스트 → 이미지 생성 → ECR push → EC2 배포 |
 
-EC2에서는 `deploy/deploy.sh`가 새 컨테이너를 띄우고 최대 약 2분(응답 지연 시 최대 약 4분) 동안 `/api/health`를 확인합니다. 실패하면 이전 컨테이너를 다시 실행하고 워크플로를 실패로 표시합니다.
+EC2에서는 `deploy/deploy.sh`가 새 앱과 Caddy를 차례로 띄우고, 각각 최대 약 2분 동안 `/api/health` 응답을 확인합니다. 하나라도 실패하면 이전 앱과 Caddy를 함께 복구하고 워크플로를 실패로 표시합니다.
 
 - 컨테이너를 교체하는 동안 **짧은 중단**이 있습니다.
 - 롤백은 컨테이너만 되돌립니다. DB 스키마 변경은 되돌리지 않습니다.
