@@ -1,5 +1,5 @@
 spring:
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/pinkbird}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/piyo}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}

@@ -1,11 +1,17 @@
-# Pinkbird Server
+# PiYO Server
 
-Pinkbird 백엔드 서버입니다. Spring Initializr에서 Java 21, Spring Boot 4.1.4, Gradle Groovy로 초기화되었습니다.
+PiYO 백엔드 서버입니다. Spring Initializr에서 Java 21, Spring Boot 4.1.4, Gradle Groovy로 초기화되었습니다.
+
+## 처음 기여한다면
+
+1. [기여 가이드](CONTRIBUTING.md)에서 로컬 실행과 첫 PR 절차를 확인합니다.
+2. [DDD 기반 아키텍처](docs/architecture.md)에서 공연 알림 예시를 따라 기능별 책임을 나눕니다.
+3. [공통 API 응답과 예외 처리](docs/api-response.md)에서 성공·실패 응답을 만들고 테스트합니다.
 
 ## 시작하기
 
-1. Java 21과 MySQL을 설치하고 로컬 데이터베이스 `pinkbird`를 생성합니다.
-2. `DB_USERNAME`, `DB_PASSWORD`를 환경변수에 설정합니다. 필요한 경우 `DB_URL`(기본 로컬 URL: `jdbc:mysql://localhost:3306/pinkbird`)도 지정합니다.
+1. Java 21과 MySQL을 설치하고 새 로컬 환경에서는 `piyo` 데이터베이스를 생성합니다.
+2. `DB_USERNAME`, `DB_PASSWORD`를 환경변수에 설정합니다. 기본 접속 주소는 `jdbc:mysql://localhost:3306/piyo`입니다. 기존 로컬 DB를 계속 사용하려면 `DB_URL`에 해당 DB의 JDBC URL을 지정합니다.
 3. 로컬 프로필로 실행합니다.
 
 ```bash
