@@ -3,6 +3,12 @@ name: CD
 on:
   push:
     branches: [dev]
+    # 앱과 배포 결과에 영향이 없는 변경만 있으면 배포하지 않는다.
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.coderabbit.yaml'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +26,8 @@ env:
 jobs:
   deploy:
     name: deploy
+    # 수동 실행도 dev에서만 허용한다.
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -54,9 +62,9 @@ jobs:
             executionTimeout: ["900"],
             commands: [
               "set -e",
-              "mkdir -p /opt/pinkbird",
-              "echo \($bundle) | base64 -d | tar xz -C /opt/pinkbird",
-              "bash /opt/pinkbird/deploy.sh \($image)"
+              "mkdir -p /opt/piyo",
+              "echo \($bundle) | base64 -d | tar xz -C /opt/piyo",
+              "bash /opt/piyo/deploy.sh \($image)"
             ]
           }')"
           command_id="$(aws ssm send-command \

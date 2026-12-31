@@ -1,4 +1,4 @@
-# Pinkbird 서버 설계문서
+# PiYO 서버 설계문서
 
 > 상태: **AWS 구축 완료, 첫 배포 전**. 구성이 바뀌면 이 문서도 함께 수정합니다.
 >
@@ -34,6 +34,8 @@ flowchart LR
 | RDS | MySQL 8.4, `db.t4g.micro`, gp3 20GB, 단일 AZ, 퍼블릭 액세스 **아니요** | 초기 규모에 맞춘 최소 구성 |
 | S3 | 퍼블릭 액세스 모두 차단 | 업로드와 조회는 서버가 발급한 presigned URL로 처리 |
 | ECR | 프라이빗 저장소 `pinkbird-server` | IAM 역할로 인증하므로 별도 비밀번호가 필요 없음 |
+
+> 서비스명은 PiYO로 바뀌었지만 이미 만든 AWS 리소스(VPC, 보안 그룹, IAM 역할, ECR, SSM 경로, 운영 DB)는 `pinkbird` 이름을 유지합니다. 이름을 바꿔도 기능상 이점이 없고, 권한과 배포 설정을 함께 바꿔야 하기 때문입니다. 서버 안의 컨테이너, 네트워크, 볼륨, 배포 경로는 `piyo`를 사용합니다.
 
 ## 2. 네트워크 (VPC)
 
@@ -118,7 +120,7 @@ AWS 관리형 정책 `AmazonSSMManagedInstanceCore`, `AmazonEC2ContainerRegistry
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:TEAM-PINKBIRD@372131316/pinkbird-server@1507395607:ref:refs/heads/dev"
+          "token.actions.githubusercontent.com:sub": "repo:PiYO-HOUSE@372131316/PiYO-SERVER@1507395607:ref:refs/heads/dev"
         }
       }
     }
@@ -169,6 +171,43 @@ AWS 관리형 정책 `AmazonSSMManagedInstanceCore`, `AmazonEC2ContainerRegistry
 }
 ```
 
+### 4.3 팀원 권한
+
+| 역할 | 권한 |
+| --- | --- |
+| 인프라 담당자 | `AdministratorAccess`. 최소 인원에게만 부여 |
+| DB 접속이 필요한 팀원 | `SignInLocalDevelopmentAccess`와 아래 정책 |
+| 그 외 팀원 | AWS 계정 없음. 배포는 GitHub로 진행 |
+
+아래 정책은 DB 포트 포워딩만 허용합니다. 서버 셸에 접속하면 운영 비밀값을 볼 수 있으므로 허용하지 않습니다.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "ssm:StartSession",
+      "Resource": [
+        "arn:aws:ec2:ap-northeast-2:<ACCOUNT_ID>:instance/<INSTANCE_ID>",
+        "arn:aws:ssm:ap-northeast-2::document/AWS-StartPortForwardingSessionToRemoteHost"
+      ],
+      "Condition": {
+        "BoolIfExists": { "ssm:SessionDocumentAccessCheck": "true" }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["ssm:TerminateSession", "ssm:ResumeSession", "ssmmessages:OpenDataChannel"],
+      "Resource": "arn:aws:ssm:*:*:session/*",
+      "Condition": {
+        "StringEquals": { "ssm:resourceTag/aws:ssmmessages:session-id": "${aws:userid}" }
+      }
+    }
+  ]
+}
+```
+
 ## 5. 환경변수와 비밀값
 
 애플리케이션 설정은 SSM Parameter Store에 저장하고, 배포할 때 EC2가 읽어 컨테이너에 전달합니다. 값을 바꾼 뒤에는 CD를 다시 실행해야 반영됩니다. 새 환경변수도 `/pinkbird/prod/변수명`으로 추가하면 자동으로 전달됩니다.
@@ -192,7 +231,7 @@ GitHub 저장소에는 Settings → Secrets and variables → Actions에 다음 
 | 구분 | 실행 시점                           | 하는 일 |
 | --- |-------------------------------------| --- |
 | CI (`ci.yml`) | `dev`, `main` 대상 PR과 push        | 브랜치 흐름, 코드 포맷, 빌드, 테스트 확인 |
-| CD (`cd.yml`) | `dev` push 또는 `dev`에서 수동 실행 | 빌드와 테스트 → 이미지 생성 → ECR push → EC2 배포 |
+| CD (`cd.yml`) | `dev` push(문서만 바뀐 경우 제외) 또는 `dev`에서 수동 실행 | 빌드와 테스트 → 이미지 생성 → ECR push → EC2 배포 |
 
 EC2에서는 `deploy/deploy.sh`가 새 앱과 Caddy를 차례로 띄우고, 각각 최대 약 2분 동안 `/api/health` 응답을 확인합니다. 하나라도 실패하면 이전 앱과 Caddy를 함께 복구하고 워크플로를 실패로 표시합니다.
 
@@ -206,8 +245,8 @@ EC2에서는 `deploy/deploy.sh`가 새 앱과 Caddy를 차례로 띄우고, 각�
 ## 7. 운영 방법
 
 - **서버 접속:** EC2 콘솔 → 인스턴스 선택 → 연결 → Session Manager
-- **로그 확인:** `sudo docker logs --tail 200 -f pinkbird-app`
-- **배포 실패 원인 확인:** 먼저 Actions 로그를 확인합니다. 앱이나 Caddy가 뜨지 않은 경우에는 `sudo cat /opt/pinkbird/last-failure.log`로 자세한 로그를 봅니다. (Actions 로그는 공개되므로 컨테이너 로그는 서버에만 남깁니다)
+- **로그 확인:** `sudo docker logs --tail 200 -f piyo-app`
+- **배포 실패 원인 확인:** 먼저 Actions 로그를 확인합니다. 앱이나 Caddy가 뜨지 않은 경우에는 `sudo cat /opt/piyo/last-failure.log`로 자세한 로그를 봅니다. (Actions 로그는 공개되므로 컨테이너 로그는 서버에만 남깁니다)
 - **로컬에서 DB 접속:** AWS CLI와 Session Manager 플러그인을 설치하고 아래 명령을 실행한 뒤 `localhost:13306`으로 접속합니다. AWS CLI 로그인은 `aws login`을 사용해 액세스 키 없이 진행합니다.
 
 ```bash
@@ -220,7 +259,7 @@ aws ssm start-session --region ap-northeast-2 --target <INSTANCE_ID> \
 
 ### 계정
 - [x] 팀 공용 이메일로 계정 생성, 루트 사용자 MFA 설정, 루트 액세스 키가 없는지 확인
-- [ ] 서버나 DB에 접속할 팀원의 IAM 사용자 생성 및 MFA 설정. `aws login`과 Session Manager를 쓸 수 있도록 `AdministratorAccess`가 연결된 `pinkbird-admin` 그룹에 추가 (루트 계정과 비밀번호는 공유하지 않음)
+- [ ] 팀원별 IAM 사용자 생성 및 MFA 설정. 4.3의 역할별 권한만 부여 (루트 계정과 비밀번호는 공유하지 않음)
 - [ ] AWS Budgets로 월 예산 알림 설정
 - [ ] 무료 플랜의 크레딧 잔액과 만료일 확인. 무료 플랜은 크레딧 소진 또는 가입 6개월 후 종료되므로 서비스 유지 계획에 맞춰 유료 전환 여부 결정
 
