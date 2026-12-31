@@ -106,18 +106,19 @@ app_created=false
 caddy_created=false
 
 start_app() {
-  app_created=true
-  docker run -d --name "$APP" --network "$NETWORK" --restart unless-stopped \
+  docker create --name "$APP" --network "$NETWORK" --restart unless-stopped \
     -p 127.0.0.1:8080:8080 --env-file "$ENV_FILE" -e SPRING_PROFILES_ACTIVE=prod \
-    --log-opt max-size=10m --log-opt max-file=5 "$IMAGE"
+    --log-opt max-size=10m --log-opt max-file=5 "$IMAGE" &&
+    app_created=true &&
+    docker start "$APP"
 }
 
 # 롤백할 때 이전 설정까지 돌아오도록 Caddyfile을 컨테이너 안에 복사한다.
 start_caddy() {
-  caddy_created=true
   docker create --name "$CADDY" --network "$NETWORK" --restart unless-stopped \
     -p 80:80 -p 443:443 -e SITE_ADDRESS="${site_address:-:80}" -v piyo-caddy-data:/data \
     --log-opt max-size=10m --log-opt max-file=5 caddy:2-alpine &&
+    caddy_created=true &&
     docker cp "$DIR/Caddyfile" "$CADDY:/etc/caddy/Caddyfile" &&
     docker start "$CADDY"
 }
@@ -166,7 +167,8 @@ fi
 { start_app && app_healthy; } || rollback "새 버전 기동 실패."
 { start_caddy && proxy_healthy; } || rollback "Caddy 기동 또는 프록시 헬스체크 실패."
 
+# 이 기록이 없으면 다음 배포가 정상인 현재 버전을 검증되지 않은 것으로 오인하므로 실패로 처리한다.
 { current_ids >"$VERIFIED_FILE.tmp" && mv "$VERIFIED_FILE.tmp" "$VERIFIED_FILE"; } ||
-  echo "경고: 검증된 컨테이너 ID를 기록하지 못했습니다."
+  rollback "검증 기록 저장 실패."
 echo "배포 성공: $IMAGE"
 cleanup

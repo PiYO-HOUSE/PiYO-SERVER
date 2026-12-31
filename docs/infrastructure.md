@@ -179,7 +179,33 @@ AWS 관리형 정책 `AmazonSSMManagedInstanceCore`, `AmazonEC2ContainerRegistry
 | DB 접속이 필요한 팀원 | `SignInLocalDevelopmentAccess`와 아래 정책 |
 | 그 외 팀원 | AWS 계정 없음. 배포는 GitHub로 진행 |
 
-아래 정책은 DB 포트 포워딩만 허용합니다. 서버 셸에 접속하면 운영 비밀값을 볼 수 있으므로 허용하지 않습니다.
+서버 셸에 접속하면 운영 비밀값을 볼 수 있으므로 DB 접속용 권한에는 셸 접속을 허용하지 않습니다. AWS 기본 문서 `AWS-StartPortForwardingSessionToRemoteHost`는 사용자가 접속 대상을 바꿀 수 있어서, RDS 주소와 포트를 고정한 전용 문서를 사용합니다.
+
+1. Systems Manager → 문서에서 세션 유형 문서 `pinkbird-rds-port-forwarding`을 만듭니다.
+
+```json
+{
+  "schemaVersion": "1.0",
+  "description": "RDS 3306 포트 포워딩 전용",
+  "sessionType": "Port",
+  "parameters": {
+    "localPortNumber": {
+      "type": "String",
+      "description": "로컬 포트 번호",
+      "allowedPattern": "^[0-9]{1,5}$",
+      "default": "13306"
+    }
+  },
+  "properties": {
+    "host": "<RDS 엔드포인트>",
+    "portNumber": "3306",
+    "type": "LocalPortForwarding",
+    "localPortNumber": "{{ localPortNumber }}"
+  }
+}
+```
+
+2. 팀원에게 이 문서만 사용할 수 있는 아래 정책을 연결합니다.
 
 ```json
 {
@@ -190,7 +216,7 @@ AWS 관리형 정책 `AmazonSSMManagedInstanceCore`, `AmazonEC2ContainerRegistry
       "Action": "ssm:StartSession",
       "Resource": [
         "arn:aws:ec2:ap-northeast-2:<ACCOUNT_ID>:instance/<INSTANCE_ID>",
-        "arn:aws:ssm:ap-northeast-2::document/AWS-StartPortForwardingSessionToRemoteHost"
+        "arn:aws:ssm:ap-northeast-2:<ACCOUNT_ID>:document/pinkbird-rds-port-forwarding"
       ],
       "Condition": {
         "BoolIfExists": { "ssm:SessionDocumentAccessCheck": "true" }
@@ -233,7 +259,7 @@ GitHub 저장소에는 Settings → Secrets and variables → Actions에 다음 
 | CI (`ci.yml`) | `dev`, `main` 대상 PR과 push        | 브랜치 흐름, 코드 포맷, 빌드, 테스트 확인 |
 | CD (`cd.yml`) | `dev` push(문서만 바뀐 경우 제외) 또는 `dev`에서 수동 실행 | 빌드와 테스트 → 이미지 생성 → ECR push → EC2 배포 |
 
-EC2에서는 `deploy/deploy.sh`가 새 앱과 Caddy를 차례로 띄우고, 각각 최대 약 2분 동안 `/api/health` 응답을 확인합니다. 하나라도 실패하면 이전 앱과 Caddy를 함께 복구하고 워크플로를 실패로 표시합니다.
+EC2에서는 `deploy/deploy.sh`가 새 앱과 Caddy를 차례로 띄우고, 각각 최대 약 2분 동안 `/api/health` 응답을 확인합니다. 하나라도 실패하면 이전 앱과 Caddy의 복구를 시도하고 워크플로를 실패로 표시합니다. 첫 배포에는 되돌릴 이전 버전이 없고, 이후에도 복구에 실패할 수 있으므로 Actions 로그에서 복구 결과를 확인합니다.
 
 - 컨테이너를 교체하는 동안 **짧은 중단**이 있습니다.
 - 롤백은 컨테이너만 되돌립니다. DB 스키마 변경은 되돌리지 않습니다.
@@ -247,12 +273,12 @@ EC2에서는 `deploy/deploy.sh`가 새 앱과 Caddy를 차례로 띄우고, 각�
 - **서버 접속:** EC2 콘솔 → 인스턴스 선택 → 연결 → Session Manager
 - **로그 확인:** `sudo docker logs --tail 200 -f piyo-app`
 - **배포 실패 원인 확인:** 먼저 Actions 로그를 확인합니다. 앱이나 Caddy가 뜨지 않은 경우에는 `sudo cat /opt/piyo/last-failure.log`로 자세한 로그를 봅니다. (Actions 로그는 공개되므로 컨테이너 로그는 서버에만 남깁니다)
-- **로컬에서 DB 접속:** AWS CLI와 Session Manager 플러그인을 설치하고 아래 명령을 실행한 뒤 `localhost:13306`으로 접속합니다. AWS CLI 로그인은 `aws login`을 사용해 액세스 키 없이 진행합니다.
+- **로컬에서 DB 접속:** 4.3의 전용 문서와 권한을 준비합니다. AWS CLI와 Session Manager 플러그인을 설치하고 아래 명령을 실행한 뒤 `localhost:13306`으로 접속합니다. AWS CLI 로그인은 `aws login`을 사용해 액세스 키 없이 진행합니다.
 
 ```bash
 aws ssm start-session --region ap-northeast-2 --target <INSTANCE_ID> \
-  --document-name AWS-StartPortForwardingSessionToRemoteHost \
-  --parameters '{"host":["<RDS 엔드포인트>"],"portNumber":["3306"],"localPortNumber":["13306"]}'
+  --document-name pinkbird-rds-port-forwarding \
+  --parameters '{"localPortNumber":["13306"]}'
 ```
 
 ## 8. 구축 체크리스트
